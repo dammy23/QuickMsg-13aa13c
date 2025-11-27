@@ -26,7 +26,7 @@ export function SmsPage() {
     watch,
   } = useForm<SendSmsRequest>({
     defaultValues: {
-      to: '',
+      phoneNumber: '',
       message: '',
     },
   });
@@ -120,26 +120,26 @@ export function SmsPage() {
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="to">
+              <Label htmlFor="phoneNumber">
                 Recipient Phone Number <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="to"
+                id="phoneNumber"
                 placeholder="+1234567890"
                 disabled={!settingsConfigured}
-                {...register('to', {
+                {...register('phoneNumber', {
                   required: 'Phone number is required',
                   pattern: {
                     value: /^\+[1-9]\d{1,14}$/,
                     message: 'Invalid phone number format. Use international format (e.g., +1234567890)',
                   },
                 })}
-                className={errors.to ? 'border-destructive' : ''}
+                className={errors.phoneNumber ? 'border-destructive' : ''}
               />
               <p className="text-sm text-muted-foreground">
                 Enter phone number in international format (e.g., +1234567890)
               </p>
-              {errors.to && <p className="text-sm text-destructive">{errors.to.message}</p>}
+              {errors.phoneNumber && <p className="text-sm text-destructive">{errors.phoneNumber.message}</p>}
             </div>
 
             <div className="space-y-2">
