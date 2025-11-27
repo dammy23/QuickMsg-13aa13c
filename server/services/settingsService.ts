@@ -1,13 +1,13 @@
-import { Settings, ISettings } from '../models/Settings';
+import { SettingsStorage, ISettingsData } from '../config/settingsStorage';
 
 export class SettingsService {
   /**
-   * Get global settings (there's only one settings document)
+   * Get global settings from file
    */
-  static async getSettings(): Promise<ISettings | null> {
+  static async getSettings(): Promise<ISettingsData | null> {
     try {
-      console.log('Fetching global settings');
-      const settings = await Settings.findOne({});
+      console.log('Fetching global settings from file');
+      const settings = await SettingsStorage.read();
 
       if (!settings) {
         console.log('No settings found');
@@ -23,7 +23,7 @@ export class SettingsService {
   }
 
   /**
-   * Create or update global settings
+   * Create or update global settings in file
    */
   static async saveSettings(
     settingsData: {
@@ -33,24 +33,24 @@ export class SettingsService {
       sendGridApiKey?: string;
       sendGridFromEmail?: string;
     }
-  ): Promise<ISettings> {
+  ): Promise<ISettingsData> {
     try {
-      console.log('Saving global settings');
+      console.log('Saving global settings to file');
 
-      // Find the first (and only) settings document, or create one
-      let settings = await Settings.findOne({});
+      // Read existing settings
+      const existingSettings = await SettingsStorage.read();
 
-      if (settings) {
-        // Update existing settings
-        Object.assign(settings, settingsData);
-        await settings.save();
-      } else {
-        // Create new settings
-        settings = await Settings.create(settingsData);
-      }
+      // Merge with new data
+      const updatedSettings: ISettingsData = {
+        ...existingSettings,
+        ...settingsData,
+      };
 
-      console.log('Settings saved successfully');
-      return settings;
+      // Save to file
+      const savedSettings = await SettingsStorage.write(updatedSettings);
+
+      console.log('Settings saved successfully to file');
+      return savedSettings;
     } catch (error) {
       console.error('Error saving settings:', error);
       throw new Error('Failed to save settings');
@@ -62,7 +62,7 @@ export class SettingsService {
    */
   static async hasTwilioSettings(): Promise<boolean> {
     try {
-      const settings = await Settings.findOne({});
+      const settings = await SettingsStorage.read();
       return !!(
         settings?.twilioAccountSid &&
         settings?.twilioAuthToken &&
@@ -79,7 +79,7 @@ export class SettingsService {
    */
   static async hasSendGridSettings(): Promise<boolean> {
     try {
-      const settings = await Settings.findOne({});
+      const settings = await SettingsStorage.read();
       return !!(
         settings?.sendGridApiKey &&
         settings?.sendGridFromEmail

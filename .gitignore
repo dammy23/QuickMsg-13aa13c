@@ -2,6 +2,7 @@ server/node_modules/
 .playwright-mcp
 server/.env
 server/package-lock.json
+server/data/
 client/node_modules/
 client/dist/
 client/package-lock.json

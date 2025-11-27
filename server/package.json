@@ -12,7 +12,9 @@
     "build:shared": "cd ../shared && npm run build",
     "lint": "eslint .",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "test:integration": "tsx scripts/testIntegration.ts"
+    "test:integration": "tsx scripts/testIntegration.ts",
+    "test:settings": "tsx scripts/testSettingsFile.ts",
+    "cleanup:settings": "tsx scripts/cleanupSettings.ts"
   },
   "keywords": [],
   "author": "",

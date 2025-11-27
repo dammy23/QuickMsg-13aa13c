@@ -1,31 +1,26 @@
 import dotenv from 'dotenv';
-import mongoose from 'mongoose';
-import { Settings } from '../models/Settings';
+import { SettingsStorage } from '../config/settingsStorage';
 
 // Load environment variables
 dotenv.config({ path: '../.env' });
 
 async function cleanupSettings() {
   try {
-    console.log('Connecting to database...');
+    console.log('Starting settings cleanup...');
 
-    const dbUrl = process.env.DATABASE_URL || 'mongodb://localhost:27017/quickmsg';
-    await mongoose.connect(dbUrl);
+    // Delete settings file
+    const deleted = await SettingsStorage.delete();
 
-    console.log('Connected to database');
-
-    // Remove all existing settings documents
-    const result = await Settings.deleteMany({});
-    console.log(`Deleted ${result.deletedCount} settings documents`);
+    if (deleted) {
+      console.log('Settings file deleted successfully');
+    } else {
+      console.log('No settings file found to delete');
+    }
 
     console.log('Settings cleanup completed successfully');
-
-    await mongoose.connection.close();
-    console.log('Database connection closed');
     process.exit(0);
   } catch (error) {
     console.error('Error during cleanup:', error);
-    await mongoose.connection.close();
     process.exit(1);
   }
 }
