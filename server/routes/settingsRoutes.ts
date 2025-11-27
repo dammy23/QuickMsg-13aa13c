@@ -48,7 +48,7 @@ router.get('/', async (req, res) => {
 // Response: { success: boolean, message: string, settings: object }
 router.post('/', async (req, res) => {
   try {
-    console.log('POST /api/settings');
+    console.log('POST /api/settings - Received request body keys:', Object.keys(req.body));
 
     const {
       twilioAccountSid,
@@ -57,6 +57,14 @@ router.post('/', async (req, res) => {
       sendGridApiKey,
       sendGridFromEmail,
     } = req.body;
+
+    console.log('Extracted settings:', {
+      twilioAccountSid: twilioAccountSid ? 'present' : 'missing',
+      twilioAuthToken: twilioAuthToken ? 'present' : 'missing',
+      twilioPhoneNumber: twilioPhoneNumber || 'missing',
+      sendGridApiKey: sendGridApiKey ? 'present' : 'missing',
+      sendGridFromEmail: sendGridFromEmail || 'missing',
+    });
 
     // Validation
     if (twilioPhoneNumber && !twilioPhoneNumber.startsWith('+')) {
@@ -80,7 +88,10 @@ router.post('/', async (req, res) => {
       sendGridFromEmail,
     });
 
-    console.log('Settings saved successfully');
+    console.log('Settings saved successfully:', {
+      sendGridApiKey: settings.sendGridApiKey ? 'present' : 'missing',
+      sendGridFromEmail: settings.sendGridFromEmail || 'missing',
+    });
 
     res.status(200).json({
       success: true,

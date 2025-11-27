@@ -35,7 +35,13 @@ export class SettingsService {
     }
   ): Promise<ISettingsData> {
     try {
-      console.log('Saving global settings to file');
+      console.log('SettingsService.saveSettings - Received data:', {
+        twilioAccountSid: settingsData.twilioAccountSid ? 'present' : 'missing',
+        twilioAuthToken: settingsData.twilioAuthToken ? 'present' : 'missing',
+        twilioPhoneNumber: settingsData.twilioPhoneNumber || 'missing',
+        sendGridApiKey: settingsData.sendGridApiKey ? 'present' : 'missing',
+        sendGridFromEmail: settingsData.sendGridFromEmail || 'missing',
+      });
 
       // Read existing settings
       const existingSettings = await SettingsStorage.read();
@@ -46,10 +52,19 @@ export class SettingsService {
         ...settingsData,
       };
 
+      console.log('Merged settings before saving:', {
+        sendGridApiKey: updatedSettings.sendGridApiKey ? 'present' : 'missing',
+        sendGridFromEmail: updatedSettings.sendGridFromEmail || 'missing',
+      });
+
       // Save to file
       const savedSettings = await SettingsStorage.write(updatedSettings);
 
-      console.log('Settings saved successfully to file');
+      console.log('Settings saved successfully to file:', {
+        sendGridApiKey: savedSettings.sendGridApiKey ? 'present' : 'missing',
+        sendGridFromEmail: savedSettings.sendGridFromEmail || 'missing',
+      });
+
       return savedSettings;
     } catch (error) {
       console.error('Error saving settings:', error);
