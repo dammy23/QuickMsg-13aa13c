@@ -1,7 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ISettings extends Document {
-  userId: mongoose.Types.ObjectId;
   twilioAccountSid?: string;
   twilioAuthToken?: string;
   twilioPhoneNumber?: string;
@@ -13,12 +12,6 @@ export interface ISettings extends Document {
 
 const settingsSchema = new Schema<ISettings>(
   {
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      unique: true,
-    },
     twilioAccountSid: {
       type: String,
       default: '',

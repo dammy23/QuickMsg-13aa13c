@@ -1,5 +1,4 @@
 import express from 'express';
-import { requireUser } from './middlewares/auth';
 import { SettingsService } from '../services/settingsService';
 import { SendGridService } from '../utils/sendgrid';
 
@@ -9,9 +8,9 @@ const router = express.Router();
 // Endpoint: POST /api/email/send
 // Request: { to: string, subject: string, message: string }
 // Response: { success: boolean, message: string, messageId?: string }
-router.post('/send', requireUser(), async (req, res) => {
+router.post('/send', async (req, res) => {
   try {
-    console.log(`POST /api/email/send - User: ${req.user._id}`);
+    console.log('POST /api/email/send');
 
     const { to, subject, message } = req.body;
 
@@ -47,8 +46,8 @@ router.post('/send', requireUser(), async (req, res) => {
       });
     }
 
-    // Get user settings
-    const settings = await SettingsService.getSettings(req.user._id.toString());
+    // Get global settings
+    const settings = await SettingsService.getSettings();
 
     if (!settings || !settings.sendGridApiKey || !settings.sendGridFromEmail) {
       return res.status(400).json({
@@ -95,10 +94,11 @@ router.post('/send', requireUser(), async (req, res) => {
       message: `Email sent successfully to ${to}`,
       messageId: result.messageId,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error sending email:', error);
+    const message = error instanceof Error ? error.message : 'Failed to send email';
     res.status(500).json({
-      error: error.message || 'Failed to send email',
+      error: message,
     });
   }
 });

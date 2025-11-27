@@ -1,33 +1,31 @@
 import { Settings, ISettings } from '../models/Settings';
-import mongoose from 'mongoose';
 
 export class SettingsService {
   /**
-   * Get user settings by user ID
+   * Get global settings (there's only one settings document)
    */
-  static async getSettings(userId: string): Promise<ISettings | null> {
+  static async getSettings(): Promise<ISettings | null> {
     try {
-      console.log(`Fetching settings for user: ${userId}`);
-      const settings = await Settings.findOne({ userId });
+      console.log('Fetching global settings');
+      const settings = await Settings.findOne({});
 
       if (!settings) {
-        console.log(`No settings found for user: ${userId}`);
+        console.log('No settings found');
         return null;
       }
 
-      console.log(`Settings retrieved successfully for user: ${userId}`);
+      console.log('Settings retrieved successfully');
       return settings;
     } catch (error) {
-      console.error(`Error fetching settings for user ${userId}:`, error);
+      console.error('Error fetching settings:', error);
       throw new Error('Failed to fetch settings');
     }
   }
 
   /**
-   * Create or update user settings
+   * Create or update global settings
    */
   static async saveSettings(
-    userId: string,
     settingsData: {
       twilioAccountSid?: string;
       twilioAuthToken?: string;
@@ -37,58 +35,57 @@ export class SettingsService {
     }
   ): Promise<ISettings> {
     try {
-      console.log(`Saving settings for user: ${userId}`);
+      console.log('Saving global settings');
 
-      const settings = await Settings.findOneAndUpdate(
-        { userId },
-        {
-          ...settingsData,
-          userId: new mongoose.Types.ObjectId(userId)
-        },
-        {
-          new: true,
-          upsert: true,
-          runValidators: true
-        }
-      );
+      // Find the first (and only) settings document, or create one
+      let settings = await Settings.findOne({});
 
-      console.log(`Settings saved successfully for user: ${userId}`);
+      if (settings) {
+        // Update existing settings
+        Object.assign(settings, settingsData);
+        await settings.save();
+      } else {
+        // Create new settings
+        settings = await Settings.create(settingsData);
+      }
+
+      console.log('Settings saved successfully');
       return settings;
     } catch (error) {
-      console.error(`Error saving settings for user ${userId}:`, error);
+      console.error('Error saving settings:', error);
       throw new Error('Failed to save settings');
     }
   }
 
   /**
-   * Check if user has configured Twilio settings
+   * Check if Twilio settings are configured
    */
-  static async hasTwilioSettings(userId: string): Promise<boolean> {
+  static async hasTwilioSettings(): Promise<boolean> {
     try {
-      const settings = await Settings.findOne({ userId });
+      const settings = await Settings.findOne({});
       return !!(
         settings?.twilioAccountSid &&
         settings?.twilioAuthToken &&
         settings?.twilioPhoneNumber
       );
     } catch (error) {
-      console.error(`Error checking Twilio settings for user ${userId}:`, error);
+      console.error('Error checking Twilio settings:', error);
       return false;
     }
   }
 
   /**
-   * Check if user has configured SendGrid settings
+   * Check if SendGrid settings are configured
    */
-  static async hasSendGridSettings(userId: string): Promise<boolean> {
+  static async hasSendGridSettings(): Promise<boolean> {
     try {
-      const settings = await Settings.findOne({ userId });
+      const settings = await Settings.findOne({});
       return !!(
         settings?.sendGridApiKey &&
         settings?.sendGridFromEmail
       );
     } catch (error) {
-      console.error(`Error checking SendGrid settings for user ${userId}:`, error);
+      console.error('Error checking SendGrid settings:', error);
       return false;
     }
   }

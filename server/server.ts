@@ -2,7 +2,6 @@ import dotenv from 'dotenv';
 import express from 'express';
 import { Request, Response } from 'express';
 import basicRoutes from './routes/index';
-import authRoutes from './routes/authRoutes';
 import settingsRoutes from './routes/settingsRoutes';
 import smsRoutes from './routes/smsRoutes';
 import emailRoutes from './routes/emailRoutes';
@@ -39,8 +38,6 @@ app.on("error", (error: Error) => {
 
 // Basic Routes
 app.use(basicRoutes);
-// Authentication Routes
-app.use('/api/auth', authRoutes);
 // Settings Routes
 app.use('/api/settings', settingsRoutes);
 // SMS Routes

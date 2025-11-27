@@ -1,18 +1,17 @@
 import express from 'express';
-import { requireUser } from './middlewares/auth';
 import { SettingsService } from '../services/settingsService';
 
 const router = express.Router();
 
-// Description: Get user settings
+// Description: Get global settings
 // Endpoint: GET /api/settings
 // Request: {}
 // Response: { settings: { twilioAccountSid: string, twilioAuthToken: string, twilioPhoneNumber: string, sendGridApiKey: string, sendGridFromEmail: string } }
-router.get('/', requireUser(), async (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    console.log(`GET /api/settings - User: ${req.user._id}`);
+    console.log('GET /api/settings');
 
-    const settings = await SettingsService.getSettings(req.user._id.toString());
+    const settings = await SettingsService.getSettings();
 
     if (!settings) {
       console.log('No settings found, returning empty settings');
@@ -36,19 +35,20 @@ router.get('/', requireUser(), async (req, res) => {
         sendGridFromEmail: settings.sendGridFromEmail || '',
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching settings:', error);
-    res.status(500).json({ error: error.message || 'Failed to fetch settings' });
+    const message = error instanceof Error ? error.message : 'Failed to fetch settings';
+    res.status(500).json({ error: message });
   }
 });
 
-// Description: Save user settings
+// Description: Save global settings
 // Endpoint: POST /api/settings
 // Request: { twilioAccountSid?: string, twilioAuthToken?: string, twilioPhoneNumber?: string, sendGridApiKey?: string, sendGridFromEmail?: string }
 // Response: { success: boolean, message: string, settings: object }
-router.post('/', requireUser(), async (req, res) => {
+router.post('/', async (req, res) => {
   try {
-    console.log(`POST /api/settings - User: ${req.user._id}`);
+    console.log('POST /api/settings');
 
     const {
       twilioAccountSid,
@@ -72,7 +72,7 @@ router.post('/', requireUser(), async (req, res) => {
       });
     }
 
-    const settings = await SettingsService.saveSettings(req.user._id.toString(), {
+    const settings = await SettingsService.saveSettings({
       twilioAccountSid,
       twilioAuthToken,
       twilioPhoneNumber,
@@ -93,9 +93,10 @@ router.post('/', requireUser(), async (req, res) => {
         sendGridFromEmail: settings.sendGridFromEmail || '',
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error saving settings:', error);
-    res.status(500).json({ error: error.message || 'Failed to save settings' });
+    const message = error instanceof Error ? error.message : 'Failed to save settings';
+    res.status(500).json({ error: message });
   }
 });
 

@@ -1,5 +1,4 @@
 import express from 'express';
-import { requireUser } from './middlewares/auth';
 import { SettingsService } from '../services/settingsService';
 import { TwilioService } from '../utils/twilio';
 
@@ -9,9 +8,9 @@ const router = express.Router();
 // Endpoint: POST /api/sms/send
 // Request: { phoneNumber: string, message: string }
 // Response: { success: boolean, message: string, messageSid?: string }
-router.post('/send', requireUser(), async (req, res) => {
+router.post('/send', async (req, res) => {
   try {
-    console.log(`POST /api/sms/send - User: ${req.user._id}`);
+    console.log('POST /api/sms/send');
 
     const { phoneNumber, message } = req.body;
 
@@ -40,8 +39,8 @@ router.post('/send', requireUser(), async (req, res) => {
       });
     }
 
-    // Get user settings
-    const settings = await SettingsService.getSettings(req.user._id.toString());
+    // Get global settings
+    const settings = await SettingsService.getSettings();
 
     if (!settings || !settings.twilioAccountSid || !settings.twilioAuthToken || !settings.twilioPhoneNumber) {
       return res.status(400).json({
@@ -89,10 +88,11 @@ router.post('/send', requireUser(), async (req, res) => {
       message: `SMS sent successfully to ${phoneNumber}`,
       messageSid: result.messageSid,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error sending SMS:', error);
+    const message = error instanceof Error ? error.message : 'Failed to send SMS';
     res.status(500).json({
-      error: error.message || 'Failed to send SMS',
+      error: message,
     });
   }
 });
