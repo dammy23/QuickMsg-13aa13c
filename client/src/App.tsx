@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom"
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom"
 import { ThemeProvider } from "./components/ui/theme-provider"
 import { Toaster } from "./components/ui/toaster"
 import { AuthProvider } from "./contexts/AuthContext"
@@ -7,6 +7,9 @@ import { Register } from "./pages/Register"
 import { ProtectedRoute } from "./components/ProtectedRoute"
 import { Layout } from "./components/Layout"
 import { BlankPage } from "./pages/BlankPage"
+import { SmsPage } from "./pages/SmsPage"
+import { EmailPage } from "./pages/EmailPage"
+import { SettingsPage } from "./pages/SettingsPage"
 
 function App() {
   return (
@@ -16,7 +19,12 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/" element={<ProtectedRoute> <Layout /> </ProtectedRoute>} />
+          <Route path="/" element={<ProtectedRoute> <Layout /> </ProtectedRoute>}>
+            <Route index element={<Navigate to="/sms" replace />} />
+            <Route path="sms" element={<SmsPage />} />
+            <Route path="email" element={<EmailPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
           <Route path="*" element={<BlankPage />} />
         </Routes>
       </Router>
