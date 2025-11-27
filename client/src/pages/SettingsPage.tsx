@@ -43,11 +43,12 @@ export function SettingsPage() {
           reset(settings);
           console.log('Settings loaded successfully');
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const errorMessage = error instanceof Error ? error.message : 'Failed to load settings';
         console.error('Failed to load settings:', error);
         toast({
           title: 'Error',
-          description: error.message || 'Failed to load settings',
+          description: errorMessage,
           variant: 'destructive',
         });
       } finally {
@@ -78,11 +79,12 @@ export function SettingsPage() {
         variant: 'default',
       });
       console.log('Settings saved successfully');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to save settings';
       console.error('Failed to save settings:', error);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to save settings',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {

@@ -71,11 +71,12 @@ export function SmsPage() {
       });
       reset();
       console.log('SMS sent successfully');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send SMS';
       console.error('Failed to send SMS:', error);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to send SMS',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {

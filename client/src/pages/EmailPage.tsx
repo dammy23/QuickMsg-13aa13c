@@ -61,11 +61,12 @@ export function EmailPage() {
       });
       reset();
       console.log('Email sent successfully');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send email';
       console.error('Failed to send email:', error);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to send email',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
