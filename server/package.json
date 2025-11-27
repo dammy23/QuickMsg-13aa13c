@@ -14,7 +14,12 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "test:integration": "tsx scripts/testIntegration.ts",
     "test:settings": "tsx scripts/testSettingsFile.ts",
-    "cleanup:settings": "tsx scripts/cleanupSettings.ts"
+    "test:roundtrip": "tsx scripts/testSettingsRoundtrip.ts",
+    "test:api": "tsx scripts/testApiEndpoints.ts",
+    "cleanup:settings": "tsx scripts/cleanupSettings.ts",
+    "settings:clean": "tsx scripts/cleanupSettings.ts",
+    "seed:admin": "tsx scripts/seedAdmin.ts",
+    "db:clean": "tsx scripts/cleanupDatabase.ts"
   },
   "keywords": [],
   "author": "",

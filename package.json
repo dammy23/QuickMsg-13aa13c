@@ -15,7 +15,11 @@
     "shared-dev": "cd shared && npm run dev",
     "start": "concurrently -n \"client,server\" \"npm run client\" \"npm run server\"",
     "lint": "concurrently -n \"client,server,shared\" \"cd client && npm run lint\" \"cd server && npm run lint\" \"cd shared && npm run lint\"",
-    "debug": "concurrently -n \"client,server\" \"npm run client\" \"cross-env NODE_OPTIONS=--inspect-brk=9229 npm run server\""
+    "debug": "concurrently -n \"client,server\" \"npm run client\" \"cross-env NODE_OPTIONS=--inspect-brk=9229 npm run server\"",
+    "seed:admin": "cd server && npm run seed:admin",
+    "db:clean": "cd server && npm run db:clean",
+    "settings:clean": "cd server && npm run settings:clean",
+    "test:api": "cd server && npm run test:api"
   },
   "author": "",
   "license": "ISC",
