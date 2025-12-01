@@ -1,16 +1,31 @@
 import api from './api';
 
 export interface SendEmailRequest {
-  to: string;
+  to: string | string[];
   subject: string;
   message: string;
 }
 
-// Description: Send Email
+export interface BulkEmailResponse {
+  success: boolean;
+  message: string;
+  messageId?: string;
+  results?: Array<{
+    email: string;
+    success: boolean;
+    messageId?: string;
+    error?: string;
+  }>;
+  successCount?: number;
+  failureCount?: number;
+  totalCount?: number;
+}
+
+// Description: Send Email to single or multiple recipients
 // Endpoint: POST /api/email/send
-// Request: { to: string, subject: string, message: string }
-// Response: { success: boolean, message: string, messageId?: string }
-export const sendEmail = async (data: SendEmailRequest) => {
+// Request: { to: string | string[], subject: string, message: string }
+// Response: { success: boolean, message: string, messageId?: string, results?: Array, successCount?: number, failureCount?: number, totalCount?: number }
+export const sendEmail = async (data: SendEmailRequest): Promise<BulkEmailResponse> => {
   try {
     const response = await api.post('/api/email/send', {
       to: data.to,

@@ -11,6 +11,12 @@ import { sendEmail, SendEmailRequest } from '@/api/email';
 import { getSettings } from '@/api/settings';
 import { WarningBanner } from '@/components/WarningBanner';
 
+interface FormData {
+  to: string;
+  subject: string;
+  message: string;
+}
+
 export function EmailPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -22,7 +28,8 @@ export function EmailPage() {
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<SendEmailRequest>({
+    setError,
+  } = useForm<FormData>({
     defaultValues: {
       to: '',
       subject: '',
@@ -49,16 +56,80 @@ export function EmailPage() {
     checkSettings();
   }, []);
 
-  const onSubmit = async (data: SendEmailRequest) => {
+  const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
       console.log('Sending email...');
-      const response = await sendEmail(data);
-      toast({
-        title: 'Success',
-        description: response.message,
-        variant: 'default',
-      });
+
+      // Parse email addresses - split by newlines, commas, or semicolons
+      const emailsRaw = data.to
+        .split(/[\n,;]+/)
+        .map(email => email.trim())
+        .filter(email => email.length > 0);
+
+      if (emailsRaw.length === 0) {
+        setError('to', {
+          type: 'manual',
+          message: 'At least one email address is required',
+        });
+        setLoading(false);
+        return;
+      }
+
+      // Validate all email addresses
+      const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+      const invalidEmails = emailsRaw.filter(email => !emailRegex.test(email));
+      if (invalidEmails.length > 0) {
+        setError('to', {
+          type: 'manual',
+          message: `Invalid email format: ${invalidEmails.join(', ')}`,
+        });
+        setLoading(false);
+        return;
+      }
+
+      const requestData: SendEmailRequest = {
+        to: emailsRaw.length === 1 ? emailsRaw[0] : emailsRaw,
+        subject: data.subject,
+        message: data.message,
+      };
+
+      const response = await sendEmail(requestData);
+
+      // Handle response for both single and multiple recipients
+      if (response.results && response.results.length > 0) {
+        // Multiple recipients
+        const failures = response.results.filter(r => !r.success);
+
+        if (failures.length > 0 && response.successCount && response.successCount > 0) {
+          // Partial success
+          toast({
+            title: 'Partial Success',
+            description: `Email sent to ${response.successCount} out of ${response.totalCount} recipients. ${failures.length} failed.`,
+            variant: 'default',
+          });
+        } else if (response.successCount && response.successCount > 0) {
+          // All success
+          toast({
+            title: 'Success',
+            description: response.message,
+            variant: 'default',
+          });
+        }
+
+        // Log failures for debugging
+        if (failures.length > 0) {
+          console.error('Failed recipients:', failures);
+        }
+      } else {
+        // Single recipient
+        toast({
+          title: 'Success',
+          description: response.message,
+          variant: 'default',
+        });
+      }
+
       reset();
       console.log('Email sent successfully');
     } catch (error: unknown) {
@@ -90,7 +161,7 @@ export function EmailPage() {
           <span>Send Email</span>
         </h1>
         <p className="text-muted-foreground mt-2">
-          Send emails using SendGrid
+          Send emails to one or multiple recipients using SendGrid
         </p>
       </div>
 
@@ -105,28 +176,27 @@ export function EmailPage() {
       <Card className="border-2 shadow-lg">
         <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20">
           <CardTitle>New Email Message</CardTitle>
-          <CardDescription>Enter the recipient's email, subject, and message</CardDescription>
+          <CardDescription>Enter one or multiple email addresses, subject, and message</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="to">
-                Recipient Email <span className="text-destructive">*</span>
+                Recipient Email(s) <span className="text-destructive">*</span>
               </Label>
-              <Input
+              <Textarea
                 id="to"
-                type="email"
-                placeholder="recipient@example.com"
+                placeholder="recipient@example.com&#10;another@example.com&#10;or comma-separated: email1@example.com, email2@example.com"
+                rows={4}
                 disabled={!settingsConfigured}
                 {...register('to', {
-                  required: 'Email address is required',
-                  pattern: {
-                    value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                    message: 'Invalid email format',
-                  },
+                  required: 'At least one email address is required',
                 })}
                 className={errors.to ? 'border-destructive' : ''}
               />
+              <p className="text-sm text-muted-foreground">
+                Enter email addresses. Use one per line, or separate with commas.
+              </p>
               {errors.to && <p className="text-sm text-destructive">{errors.to.message}</p>}
             </div>
 

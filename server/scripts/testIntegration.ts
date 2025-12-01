@@ -37,8 +37,9 @@ async function testIntegration() {
       console.log('✅ Test user registered successfully');
       console.log('   Email:', testEmail);
       console.log('');
-    } catch (error: any) {
-      if (error.response?.status === 409) {
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { status?: number; data?: unknown } };
+      if (axiosError.response?.status === 409) {
         console.log('ℹ️  User already exists, attempting login...');
         const loginResponse = await axios.post(`${API_BASE_URL}/api/auth/login`, {
           email: testEmail,
@@ -90,10 +91,11 @@ async function testIntegration() {
         }
       );
       console.log('⚠️  Unexpected: SMS sent (should have failed with test credentials)');
-    } catch (error: any) {
-      if (error.response?.status === 400) {
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { status?: number; data?: { error?: string } } };
+      if (axiosError.response?.status === 400) {
         console.log('✅ SMS endpoint working (failed as expected with invalid credentials)');
-        console.log('   Error:', error.response.data.error);
+        console.log('   Error:', axiosError.response.data?.error);
       } else {
         throw error;
       }
@@ -115,10 +117,11 @@ async function testIntegration() {
         }
       );
       console.log('⚠️  Unexpected: Email sent (should have failed with test credentials)');
-    } catch (error: any) {
-      if (error.response?.status === 400) {
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { status?: number; data?: { error?: string } } };
+      if (axiosError.response?.status === 400) {
         console.log('✅ Email endpoint working (failed as expected with invalid credentials)');
-        console.log('   Error:', error.response.data.error);
+        console.log('   Error:', axiosError.response.data?.error);
       } else {
         throw error;
       }
@@ -136,12 +139,13 @@ async function testIntegration() {
     console.log('');
     console.log('💡 Note: To test actual SMS/Email sending, configure real Twilio and SendGrid credentials in the settings page.');
 
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const err = error as { message?: string; response?: { status?: number; data?: unknown } };
     console.error('❌ Integration test failed:');
-    console.error('   Error:', error.message);
-    if (error.response) {
-      console.error('   Status:', error.response.status);
-      console.error('   Data:', error.response.data);
+    console.error('   Error:', err.message);
+    if (err.response) {
+      console.error('   Status:', err.response.status);
+      console.error('   Data:', err.response.data);
     }
     process.exit(1);
   }

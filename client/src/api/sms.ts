@@ -1,15 +1,30 @@
 import api from './api';
 
 export interface SendSmsRequest {
-  phoneNumber: string;
+  phoneNumber: string | string[];
   message: string;
 }
 
-// Description: Send SMS
+export interface BulkSmsResponse {
+  success: boolean;
+  message: string;
+  messageSid?: string;
+  results?: Array<{
+    phoneNumber: string;
+    success: boolean;
+    messageSid?: string;
+    error?: string;
+  }>;
+  successCount?: number;
+  failureCount?: number;
+  totalCount?: number;
+}
+
+// Description: Send SMS to single or multiple recipients
 // Endpoint: POST /api/sms/send
-// Request: { phoneNumber: string, message: string }
-// Response: { success: boolean, message: string, messageSid?: string }
-export const sendSms = async (data: SendSmsRequest) => {
+// Request: { phoneNumber: string | string[], message: string }
+// Response: { success: boolean, message: string, messageSid?: string, results?: Array, successCount?: number, failureCount?: number, totalCount?: number }
+export const sendSms = async (data: SendSmsRequest): Promise<BulkSmsResponse> => {
   try {
     const response = await api.post('/api/sms/send', {
       phoneNumber: data.phoneNumber,

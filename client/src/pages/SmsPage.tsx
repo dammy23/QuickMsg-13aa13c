@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Send, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +9,11 @@ import { useToast } from '@/hooks/useToast';
 import { sendSms, SendSmsRequest } from '@/api/sms';
 import { getSettings } from '@/api/settings';
 import { WarningBanner } from '@/components/WarningBanner';
+
+interface FormData {
+  phoneNumbers: string;
+  message: string;
+}
 
 export function SmsPage() {
   const { toast } = useToast();
@@ -24,9 +28,10 @@ export function SmsPage() {
     formState: { errors },
     reset,
     watch,
-  } = useForm<SendSmsRequest>({
+    setError,
+  } = useForm<FormData>({
     defaultValues: {
-      phoneNumber: '',
+      phoneNumbers: '',
       message: '',
     },
   });
@@ -59,16 +64,78 @@ export function SmsPage() {
     checkSettings();
   }, []);
 
-  const onSubmit = async (data: SendSmsRequest) => {
+  const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
       console.log('Sending SMS...');
-      const response = await sendSms(data);
-      toast({
-        title: 'Success',
-        description: response.message,
-        variant: 'default',
-      });
+
+      // Parse phone numbers - split by newlines, commas, or semicolons
+      const phoneNumbersRaw = data.phoneNumbers
+        .split(/[\n,;]+/)
+        .map(num => num.trim())
+        .filter(num => num.length > 0);
+
+      if (phoneNumbersRaw.length === 0) {
+        setError('phoneNumbers', {
+          type: 'manual',
+          message: 'At least one phone number is required',
+        });
+        setLoading(false);
+        return;
+      }
+
+      // Validate all phone numbers
+      const invalidNumbers = phoneNumbersRaw.filter(num => !num.startsWith('+'));
+      if (invalidNumbers.length > 0) {
+        setError('phoneNumbers', {
+          type: 'manual',
+          message: `Invalid phone number format (must start with +): ${invalidNumbers.join(', ')}`,
+        });
+        setLoading(false);
+        return;
+      }
+
+      const requestData: SendSmsRequest = {
+        phoneNumber: phoneNumbersRaw.length === 1 ? phoneNumbersRaw[0] : phoneNumbersRaw,
+        message: data.message,
+      };
+
+      const response = await sendSms(requestData);
+
+      // Handle response for both single and multiple recipients
+      if (response.results && response.results.length > 0) {
+        // Multiple recipients
+        const failures = response.results.filter(r => !r.success);
+
+        if (failures.length > 0 && response.successCount && response.successCount > 0) {
+          // Partial success
+          toast({
+            title: 'Partial Success',
+            description: `SMS sent to ${response.successCount} out of ${response.totalCount} recipients. ${failures.length} failed.`,
+            variant: 'default',
+          });
+        } else if (response.successCount && response.successCount > 0) {
+          // All success
+          toast({
+            title: 'Success',
+            description: response.message,
+            variant: 'default',
+          });
+        }
+
+        // Log failures for debugging
+        if (failures.length > 0) {
+          console.error('Failed recipients:', failures);
+        }
+      } else {
+        // Single recipient
+        toast({
+          title: 'Success',
+          description: response.message,
+          variant: 'default',
+        });
+      }
+
       reset();
       console.log('SMS sent successfully');
     } catch (error: unknown) {
@@ -100,7 +167,7 @@ export function SmsPage() {
           <span>Send SMS</span>
         </h1>
         <p className="text-muted-foreground mt-2">
-          Send SMS messages to phone numbers using Twilio
+          Send SMS messages to one or multiple phone numbers using Twilio
         </p>
       </div>
 
@@ -115,31 +182,28 @@ export function SmsPage() {
       <Card className="border-2 shadow-lg">
         <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20">
           <CardTitle>New SMS Message</CardTitle>
-          <CardDescription>Enter the recipient's phone number and your message</CardDescription>
+          <CardDescription>Enter one or multiple phone numbers and your message</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="phoneNumber">
-                Recipient Phone Number <span className="text-destructive">*</span>
+              <Label htmlFor="phoneNumbers">
+                Recipient Phone Numbers <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="phoneNumber"
-                placeholder="+1234567890"
+              <Textarea
+                id="phoneNumbers"
+                placeholder="+1234567890&#10;+0987654321&#10;or comma-separated: +1234567890, +0987654321"
+                rows={4}
                 disabled={!settingsConfigured}
-                {...register('phoneNumber', {
-                  required: 'Phone number is required',
-                  pattern: {
-                    value: /^\+[1-9]\d{1,14}$/,
-                    message: 'Invalid phone number format. Use international format (e.g., +1234567890)',
-                  },
+                {...register('phoneNumbers', {
+                  required: 'At least one phone number is required',
                 })}
-                className={errors.phoneNumber ? 'border-destructive' : ''}
+                className={errors.phoneNumbers ? 'border-destructive' : ''}
               />
               <p className="text-sm text-muted-foreground">
-                Enter phone number in international format (e.g., +1234567890)
+                Enter phone numbers in international format (e.g., +1234567890). Use one per line, or separate with commas.
               </p>
-              {errors.phoneNumber && <p className="text-sm text-destructive">{errors.phoneNumber.message}</p>}
+              {errors.phoneNumbers && <p className="text-sm text-destructive">{errors.phoneNumbers.message}</p>}
             </div>
 
             <div className="space-y-2">

@@ -11,6 +11,25 @@ export interface SendSmsParams {
   body: string;
 }
 
+export interface SendSmsResult {
+  success: boolean;
+  messageSid?: string;
+  error?: string;
+}
+
+export interface BulkSmsResult {
+  success: boolean;
+  results: Array<{
+    phoneNumber: string;
+    success: boolean;
+    messageSid?: string;
+    error?: string;
+  }>;
+  successCount: number;
+  failureCount: number;
+  totalCount: number;
+}
+
 export class TwilioService {
   /**
    * Send SMS using Twilio API
@@ -18,7 +37,7 @@ export class TwilioService {
   static async sendSms(
     config: TwilioConfig,
     params: SendSmsParams
-  ): Promise<{ success: boolean; messageSid?: string; error?: string }> {
+  ): Promise<SendSmsResult> {
     try {
       console.log(`Sending SMS to ${params.to} via Twilio`);
 
@@ -57,16 +76,17 @@ export class TwilioService {
         success: true,
         messageSid: response.data.sid,
       };
-    } catch (error: any) {
-      console.error('Twilio SMS error:', error.response?.data || error.message);
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { data?: { message?: string; error_message?: string } }; message?: string };
+      console.error('Twilio SMS error:', axiosError.response?.data || axiosError.message);
 
       let errorMessage = 'Failed to send SMS';
 
-      if (error.response?.data) {
-        const twilioError = error.response.data;
+      if (axiosError.response?.data) {
+        const twilioError = axiosError.response.data;
         errorMessage = twilioError.message || twilioError.error_message || errorMessage;
-      } else if (error.message) {
-        errorMessage = error.message;
+      } else if (axiosError.message) {
+        errorMessage = axiosError.message;
       }
 
       return {
@@ -74,6 +94,58 @@ export class TwilioService {
         error: errorMessage,
       };
     }
+  }
+
+  /**
+   * Send SMS to multiple recipients
+   */
+  static async sendBulkSms(
+    config: TwilioConfig,
+    phoneNumbers: string[],
+    message: string
+  ): Promise<BulkSmsResult> {
+    console.log(`Sending SMS to ${phoneNumbers.length} recipients`);
+
+    const results: Array<{
+      phoneNumber: string;
+      success: boolean;
+      messageSid?: string;
+      error?: string;
+    }> = [];
+
+    let successCount = 0;
+    let failureCount = 0;
+
+    // Send to each recipient
+    for (const phoneNumber of phoneNumbers) {
+      const result = await this.sendSms(config, {
+        to: phoneNumber,
+        body: message,
+      });
+
+      results.push({
+        phoneNumber,
+        success: result.success,
+        messageSid: result.messageSid,
+        error: result.error,
+      });
+
+      if (result.success) {
+        successCount++;
+      } else {
+        failureCount++;
+      }
+    }
+
+    console.log(`Bulk SMS completed: ${successCount} succeeded, ${failureCount} failed out of ${phoneNumbers.length} total`);
+
+    return {
+      success: successCount > 0,
+      results,
+      successCount,
+      failureCount,
+      totalCount: phoneNumbers.length,
+    };
   }
 
   /**

@@ -11,6 +11,25 @@ export interface SendEmailParams {
   body: string;
 }
 
+export interface SendEmailResult {
+  success: boolean;
+  messageId?: string;
+  error?: string;
+}
+
+export interface BulkEmailResult {
+  success: boolean;
+  results: Array<{
+    email: string;
+    success: boolean;
+    messageId?: string;
+    error?: string;
+  }>;
+  successCount: number;
+  failureCount: number;
+  totalCount: number;
+}
+
 export class SendGridService {
   /**
    * Send email using SendGrid API
@@ -18,7 +37,7 @@ export class SendGridService {
   static async sendEmail(
     config: SendGridConfig,
     params: SendEmailParams
-  ): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  ): Promise<SendEmailResult> {
     try {
       console.log(`Sending email to ${params.to} via SendGrid`);
 
@@ -73,18 +92,26 @@ export class SendGridService {
       }
 
       throw new Error('Unexpected response from SendGrid');
-    } catch (error: any) {
-      console.error('SendGrid email error:', error.response?.data || error.message);
+    } catch (error: unknown) {
+      const axiosError = error as {
+        response?: {
+          data?: {
+            errors?: Array<{ message?: string }>
+          }
+        };
+        message?: string
+      };
+      console.error('SendGrid email error:', axiosError.response?.data || axiosError.message);
 
       let errorMessage = 'Failed to send email';
 
-      if (error.response?.data) {
-        const sendGridError = error.response.data;
+      if (axiosError.response?.data) {
+        const sendGridError = axiosError.response.data;
         if (sendGridError.errors && sendGridError.errors.length > 0) {
           errorMessage = sendGridError.errors[0].message || errorMessage;
         }
-      } else if (error.message) {
-        errorMessage = error.message;
+      } else if (axiosError.message) {
+        errorMessage = axiosError.message;
       }
 
       return {
@@ -92,6 +119,60 @@ export class SendGridService {
         error: errorMessage,
       };
     }
+  }
+
+  /**
+   * Send email to multiple recipients
+   */
+  static async sendBulkEmail(
+    config: SendGridConfig,
+    emails: string[],
+    subject: string,
+    body: string
+  ): Promise<BulkEmailResult> {
+    console.log(`Sending email to ${emails.length} recipients`);
+
+    const results: Array<{
+      email: string;
+      success: boolean;
+      messageId?: string;
+      error?: string;
+    }> = [];
+
+    let successCount = 0;
+    let failureCount = 0;
+
+    // Send to each recipient
+    for (const email of emails) {
+      const result = await this.sendEmail(config, {
+        to: email,
+        subject,
+        body,
+      });
+
+      results.push({
+        email,
+        success: result.success,
+        messageId: result.messageId,
+        error: result.error,
+      });
+
+      if (result.success) {
+        successCount++;
+      } else {
+        failureCount++;
+      }
+    }
+
+    console.log(`Bulk email completed: ${successCount} succeeded, ${failureCount} failed out of ${emails.length} total`);
+
+    return {
+      success: successCount > 0,
+      results,
+      successCount,
+      failureCount,
+      totalCount: emails.length,
+    };
   }
 
   /**
